@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0F141A">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Command Board</title>
+<style>
+:root{
+  --bg:#0F141A;
+  --panel:#19202A;
+  --panel-2:#212B37;
+  --line:#2C3845;
+  --ink:#E7EDF3;
+  --ink-dim:#8FA0B3;
+  --amber:#FFB020;
+  --red:#E8453C;
+  --green:#2FB673;
+  --yellow:#E8C33A;
+  --blue:#4A9BE8;
+  --grey:#6C7A89;
+  --mono:ui-monospace,"Roboto Mono",Menlo,Consolas,monospace;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --tabh:64px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%}
+body{
+  background:var(--bg);color:var(--ink);font-family:var(--sans);
+  font-size:16px;line-height:1.4;overscroll-behavior:none;
+  padding-bottom:calc(var(--tabh) + env(safe-area-inset-bottom));
+}
+button,input,select,textarea{font-family:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;border:none;background:none}
+h2{font-size:.95rem;font-weight:600;color:var(--ink-dim);margin:0 0 8px;letter-spacing:.01em}
+
+/* ---------- status header ---------- */
+#status{
+  position:sticky;top:0;z-index:40;background:var(--bg);
+  border-bottom:1px solid var(--line);padding:8px 12px 10px;
+  padding-top:calc(8px + env(safe-area-inset-top));
+}
+.sline{display:flex;align-items:baseline;gap:8px;min-width:0}
+#itype{font-weight:700;font-size:1.05rem;color:var(--amber);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#iaddr{color:var(--ink-dim);font-size:.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+.clocks{display:flex;gap:8px;margin-top:8px}
+.clock{
+  flex:1;background:var(--panel);border:1px solid var(--line);border-radius:10px;
+  padding:6px 10px;display:flex;align-items:center;justify-content:space-between;gap:6px
+}
+.clock .lbl{font-size:.7rem;color:var(--ink-dim)}
+.clock .val{font-family:var(--mono);font-size:1.35rem;font-variant-numeric:tabular-nums;font-weight:600}
+#parclock.due{border-color:var(--red);background:#3A1614;animation:pulse 1s steps(2,end) infinite}
+#parclock.warn{border-color:var(--amber)}
+@keyframes pulse{50%{background:#5A1F1B}}
+@media (prefers-reduced-motion:reduce){#parclock.due{animation:none}}
+
+/* ---------- layout ---------- */
+main{padding:12px;max-width:1400px;margin:0 auto}
+.pane{display:none}
+.pane.on{display:block}
+.cols{display:grid;grid-template-columns:1fr;gap:12px}
+@media(min-width:760px){.cols{grid-template-columns:1fr 1fr}}
+@media(min-width:1100px){.cols.three{grid-template-columns:1fr 1fr 1fr}}
+
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
+.card:last-child{margin-bottom:0}
+
+/* ---------- forms ---------- */
+label.f{display:block;margin-bottom:10px}
+label.f span{display:block;font-size:.75rem;color:var(--ink-dim);margin-bottom:4px}
+input,select,textarea{
+  width:100%;background:var(--panel-2);border:1px solid var(--line);border-radius:9px;
+  padding:11px 12px;outline:none
+}
+input:focus,select:focus,textarea:focus{border-color:var(--amber)}
+textarea{min-height:88px;resize:vertical}
+.row{display:flex;gap:8px}
+.row>*{flex:1}
+
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  min-height:48px;padding:0 16px;border-radius:10px;font-weight:600;
+  background:var(--panel-2);border:1px solid var(--line);color:var(--ink)
+}
+.btn:active{transform:scale(.98)}
+.btn.pri{background:var(--amber);color:#151A20;border-color:var(--amber)}
+.btn.danger{background:#3A1614;border-color:var(--red);color:#FF9A93}
+.btn.wide{width:100%}
+.btn.sm{min-height:38px;font-size:.85rem;padding:0 12px}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap}
+
+/* ---------- units ---------- */
+.unit{border:1px solid var(--line);border-radius:11px;padding:10px;margin-bottom:8px;background:var(--panel-2)}
+.unit.stale{border-color:var(--red)}
+.unit .top{display:flex;align-items:center;gap:8px}
+.uid{font-family:var(--mono);font-weight:700;font-size:1.1rem;letter-spacing:.02em}
+.upers{font-family:var(--mono);font-size:.9rem;color:var(--ink-dim)}
+.utime{margin-left:auto;font-family:var(--mono);font-size:.9rem;color:var(--ink-dim);font-variant-numeric:tabular-nums}
+.uassign{font-size:.85rem;color:var(--ink-dim);margin-top:3px}
+.uassign b{color:var(--ink);font-weight:600}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+.chip{
+  min-height:34px;padding:0 11px;border-radius:8px;font-size:.8rem;font-weight:600;
+  background:#161D26;border:1px solid var(--line);color:var(--ink-dim);
+  display:inline-flex;align-items:center
+}
+.chip.on{color:#151A20}
+.chip[data-s="Staged"].on{background:var(--blue);border-color:var(--blue)}
+.chip[data-s="Working"].on{background:var(--red);border-color:var(--red);color:#fff}
+.chip[data-s="Rehab"].on{background:var(--yellow);border-color:var(--yellow)}
+.chip[data-s="Clear"].on{background:var(--green);border-color:var(--green);color:#fff}
+.par-ok{color:var(--green);font-weight:600;font-size:.8rem}
+.par-no{color:var(--red);font-weight:600;font-size:.8rem}
+
+/* ---------- benchmarks ---------- */
+.bm{
+  display:flex;align-items:center;gap:10px;padding:11px 10px;border-radius:10px;
+  border:1px solid var(--line);background:var(--panel-2);margin-bottom:7px;width:100%;text-align:left
+}
+.bm .box{
+  width:24px;height:24px;flex:none;border-radius:6px;border:2px solid var(--grey);
+  display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700
+}
+.bm.done{border-color:var(--green);background:#14291F}
+.bm.done .box{background:var(--green);border-color:var(--green);color:#0F141A}
+.bm .t{flex:1;font-size:.92rem}
+.bm .stamp{font-family:var(--mono);font-size:.8rem;color:var(--green)}
+
+/* ---------- triage counters ---------- */
+.tri{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.tcard{border-radius:11px;padding:10px;border:1px solid var(--line);background:var(--panel-2);text-align:center}
+.tcard .n{font-family:var(--mono);font-size:2.1rem;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.tcard .l{font-size:.72rem;margin-top:3px;color:var(--ink-dim)}
+.tcard .pm{display:flex;gap:6px;margin-top:8px}
+.tcard .pm button{flex:1;min-height:40px;border-radius:8px;background:#161D26;border:1px solid var(--line);font-size:1.2rem;font-weight:700}
+.t-red{border-left:5px solid var(--red)} .t-red .n{color:var(--red)}
+.t-yel{border-left:5px solid var(--yellow)} .t-yel .n{color:var(--yellow)}
+.t-grn{border-left:5px solid var(--green)} .t-grn .n{color:var(--green)}
+.t-blk{border-left:5px solid var(--grey)} .t-blk .n{color:var(--grey)}
+
+/* ---------- log ---------- */
+.logline{display:flex;gap:9px;padding:8px 0;border-bottom:1px solid var(--line);font-size:.88rem}
+.logline:last-child{border-bottom:none}
+.logline .ts{font-family:var(--mono);color:var(--amber);flex:none;font-variant-numeric:tabular-nums}
+.logline.k-bm .ts{color:var(--green)}
+.logline.k-par .ts{color:var(--red)}
+.logline.k-unit .ts{color:var(--blue)}
+
+.empty{color:var(--ink-dim);font-size:.88rem;padding:6px 0}
+.pill{display:inline-block;font-family:var(--mono);font-size:.75rem;padding:2px 7px;border-radius:6px;background:var(--panel-2);border:1px solid var(--line);color:var(--ink-dim)}
+
+/* ---------- map ---------- */
+#mapFrame{
+  width:100%;height:58vh;min-height:300px;border:1px solid var(--line);
+  border-radius:11px;background:var(--panel-2);display:block
+}
+.coords{font-family:var(--mono);font-size:1.05rem;color:var(--amber);word-break:break-all}
+
+/* ---------- sketch ---------- */
+#padWrap{border:1px solid var(--line);border-radius:11px;overflow:hidden;background:#F3F5F7}
+#pad{display:block;width:100%;touch-action:none;background:#F3F5F7}
+.tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:9px}
+.swatch{width:40px;height:40px;border-radius:9px;border:2px solid var(--line)}
+.swatch.on{border-color:var(--ink);box-shadow:0 0 0 2px var(--amber)}
+.wsel{display:flex;gap:6px}
+.wsel button{width:44px;height:40px;border-radius:9px;background:var(--panel-2);border:1px solid var(--line);
+  display:flex;align-items:center;justify-content:center}
+.wsel button.on{border-color:var(--amber)}
+.wsel .dot{background:var(--ink);border-radius:50%}
+
+/* ---------- tab bar ---------- */
+#tabs{
+  position:fixed;left:0;right:0;bottom:0;z-index:50;display:flex;
+  background:#0B1015;border-top:1px solid var(--line);
+  padding-bottom:env(safe-area-inset-bottom)
+}
+#tabs button{
+  flex:1;height:var(--tabh);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  color:var(--ink-dim);font-size:.62rem;font-weight:600;padding:0 2px
+}
+#tabs button .g{font-size:1.3rem;line-height:1}
+#tabs button.on{color:var(--amber);box-shadow:inset 0 2px 0 var(--amber)}
+#tabs .badge{position:absolute;transform:translate(18px,-14px);background:var(--red);color:#fff;
+  font-family:var(--mono);font-size:.62rem;padding:1px 5px;border-radius:8px}
+
+#alert{
+  position:fixed;left:12px;right:12px;bottom:calc(var(--tabh) + 12px + env(safe-area-inset-bottom));
+  z-index:60;background:var(--red);color:#fff;border-radius:12px;padding:12px 14px;
+  display:none;align-items:center;gap:10px;box-shadow:0 6px 24px rgba(0,0,0,.5)
+}
+#alert.on{display:flex}
+#alert b{font-size:1rem}
+#alert button{background:rgba(0,0,0,.3);color:#fff;border-radius:8px;padding:8px 12px;font-weight:600;margin-left:auto}
+</style>
+</head>
+<body>
+
+<header id="status">
+  <div class="sline">
+    <span id="itype">No active incident</span>
+    <span id="iaddr"></span>
+  </div>
+  <div class="clocks">
+    <div class="clock"><span class="lbl">Elapsed</span><span class="val" id="elapsed">--:--</span></div>
+    <div class="clock" id="parclock"><span class="lbl">Next PAR</span><span class="val" id="partime">--:--</span></div>
+  </div>
+</header>
+
+<main>
+
+<!-- ============ COMMAND ============ -->
+<section class="pane on" id="p-cmd">
+  <div class="cols">
+    <div>
+      <div class="card">
+        <h2>Incident</h2>
+        <label class="f"><span>Type</span>
+          <select id="f-type"></select>
+        </label>
+        <label class="f"><span>Location</span>
+          <input id="f-addr" placeholder="1200 Bethlehem Pike, Hilltown Twp">
+        </label>
+        <div class="row">
+          <label class="f"><span>Incident number</span><input id="f-num" placeholder="25-04187"></label>
+          <label class="f"><span>Incident commander</span><input id="f-ic" placeholder="Chief Mungavin"></label>
+        </div>
+        <label class="f"><span>PAR interval (minutes)</span>
+          <select id="f-par">
+            <option>5</option><option>10</option><option selected>15</option><option>20</option><option>30</option>
+          </select>
+        </label>
+        <div class="btnrow">
+          <button class="btn pri" id="b-start">Start incident</button>
+          <button class="btn" id="b-par">Run PAR now</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Command assignments</h2>
+        <div id="icsList"></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <h2>Size-up and notes</h2>
+        <textarea id="f-notes" placeholder="Conditions on arrival, construction, occupancy, strategy (offensive / defensive), IAP objectives…"></textarea>
+      </div>
+      <div class="card">
+        <h2>End of incident</h2>
+        <div class="btnrow">
+          <button class="btn wide" id="b-export">Copy report to clipboard</button>
+          <button class="btn wide" id="b-download">Download report</button>
+          <button class="btn wide danger" id="b-clear">Clear board for next call</button>
+        </div>
+        <p class="empty" id="saveState">Board saves itself on this device after every change.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ UNITS ============ -->
+<section class="pane" id="p-units">
+  <div class="card">
+    <h2>Quick add</h2>
+    <div id="roster"></div>
+  </div>
+
+  <div class="card">
+    <h2>Add another unit</h2>
+    <div class="row">
+      <label class="f"><span>Unit</span><input id="u-id" placeholder="MEDIC 134" autocapitalize="characters"></label>
+      <label class="f" style="max-width:110px"><span>Riding</span><input id="u-pers" type="number" inputmode="numeric" min="1" value="2"></label>
+    </div>
+    <div class="row">
+      <label class="f"><span>Assignment</span><input id="u-assign" placeholder="Patient care / Attack 1 / RIT"></label>
+      <label class="f" style="max-width:150px"><span>Division / group</span>
+        <select id="u-div"></select>
+      </label>
+    </div>
+    <button class="btn pri wide" id="b-adduint">Add to board</button>
+  </div>
+
+  <div class="card">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+      <h2 style="margin:0">On the board</h2>
+      <span class="pill" id="headcount">0 units · 0 personnel</span>
+      <button class="btn sm" id="b-parall" style="margin-left:auto">PAR all</button>
+    </div>
+    <div id="unitList"></div>
+  </div>
+</section>
+
+<!-- ============ TACTICAL ============ -->
+<section class="pane" id="p-tac">
+  <div class="cols">
+    <div class="card">
+      <div style="display:flex;align-items:center;margin-bottom:8px">
+        <h2 style="margin:0">Benchmarks</h2>
+        <span class="pill" id="bmcount" style="margin-left:auto">0 of 0</span>
+      </div>
+      <div id="bmList"></div>
+    </div>
+    <div class="card">
+      <h2>Division and group status</h2>
+      <div id="divList"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ MCI ============ -->
+<section class="pane" id="p-mci">
+  <div class="card">
+    <div style="display:flex;align-items:center;margin-bottom:10px">
+      <h2 style="margin:0">Triage count</h2>
+      <span class="pill" id="tritotal" style="margin-left:auto">0 patients</span>
+    </div>
+    <div class="tri" id="triGrid"></div>
+  </div>
+
+  <div class="card">
+    <h2>Transport</h2>
+    <div class="row">
+      <label class="f" style="max-width:110px"><span>Triage</span>
+        <select id="t-tri"><option>Red</option><option>Yellow</option><option>Green</option><option>Black</option></select>
+      </label>
+      <label class="f"><span>Transporting unit</span><input id="t-unit" placeholder="MEDIC 159" autocapitalize="characters"></label>
+    </div>
+    <div class="row">
+      <label class="f"><span>Destination</span><input id="t-dest" placeholder="Grand View / Doylestown / St. Luke's"></label>
+      <label class="f" style="max-width:110px"><span>Patients</span><input id="t-count" type="number" inputmode="numeric" min="1" value="1"></label>
+    </div>
+    <button class="btn pri wide" id="b-transport">Log transport</button>
+    <div id="transList" style="margin-top:12px"></div>
+  </div>
+</section>
+
+<!-- ============ MAP ============ -->
+<section class="pane" id="p-map">
+  <div class="card">
+    <label class="f"><span>Address or intersection</span>
+      <input id="m-addr" placeholder="1200 Bethlehem Pike, Hilltown Twp PA">
+    </label>
+    <div class="btnrow">
+      <button class="btn pri" id="b-mapgo">Show on map</button>
+      <button class="btn" id="b-mapme">Use my location</button>
+      <button class="btn" id="b-mapuse">Set as incident address</button>
+      <button class="btn" id="b-mapopen">Open in Google Maps</button>
+    </div>
+    <p class="empty" id="coordOut">No coordinates captured yet.</p>
+    <button class="btn sm" id="b-copycoord" style="display:none">Copy coordinates for air medical</button>
+  </div>
+  <div class="card">
+    <iframe id="mapFrame" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+    <p class="empty">The map needs a data connection. Everything else on this board works offline.</p>
+  </div>
+</section>
+
+<!-- ============ SKETCH ============ -->
+<section class="pane" id="p-draw">
+  <div class="card">
+    <div class="tools" id="swatches"></div>
+    <div class="tools">
+      <div class="wsel" id="widths"></div>
+      <button class="btn sm" id="b-undo">Undo</button>
+      <button class="btn sm" id="b-erase">Eraser</button>
+      <button class="btn sm" id="b-savepad">Save image</button>
+      <button class="btn sm danger" id="b-clearpad">Clear</button>
+    </div>
+    <div id="padWrap"><canvas id="pad"></canvas></div>
+    <p class="empty">Sketch the scene — building footprint, exposures, apparatus placement, hydrants, LZ. Saves with the board.</p>
+  </div>
+</section>
+
+<!-- ============ LOG ============ -->
+<section class="pane" id="p-log">
+  <div class="card">
+    <h2>Add entry</h2>
+    <div class="row">
+      <input id="l-text" placeholder="Command transferred to Battalion 1">
+      <button class="btn pri" id="b-addlog" style="max-width:90px">Log</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Running log</h2>
+    <div id="logList"></div>
+  </div>
+</section>
+
+</main>
+
+<div id="alert">
+  <b id="alertText">PAR due</b>
+  <button id="alertAck">Start PAR</button>
+</div>
+
+<nav id="tabs">
+  <button data-p="cmd" class="on"><span class="g">◎</span>Command</button>
+  <button data-p="units"><span class="g">▤</span>Units</button>
+  <button data-p="tac"><span class="g">✓</span>Tactical</button>
+  <button data-p="mci"><span class="g">✚</span>MCI</button>
+  <button data-p="map"><span class="g">⌖</span>Map</button>
+  <button data-p="draw"><span class="g">✎</span>Sketch</button>
+  <button data-p="log"><span class="g">≣</span>Log</button>
+</nav>
+
+<script>
+/* ============================================================
+   Incident Command Board — offline, single file, no dependencies
+   ============================================================ */
+
+const BENCHMARKS = {
+  "Structure fire": ["Command established","360 walk-around complete","Water supply established","RIT in place","Primary search complete — all clear","Fire under control","Secondary search complete","Utilities secured","Ventilation complete","Loss stopped","Rehab established","Overhaul complete","Fire marshal / investigator notified"],
+  "Vehicle fire": ["Command established","Line in place, 2 sides protected","Hazards identified (EV / airbags / cargo)","Fire under control","Vehicle overhauled","Fluids contained","Roadway restored"],
+  "Vehicle accident / rescue": ["Scene secured, traffic controlled","Hazards mitigated (fuel, battery, airbags)","Patient contact made","Vehicle stabilized","Extrication in progress","All patients extricated","Patient count confirmed","Air medical evaluated","Roadway open"],
+  "Cardiac arrest": ["Patient contact","High-quality CPR in progress","AED / monitor applied","First rhythm documented","Airway secured","IV / IO access","Epinephrine given","Reversible causes considered","ROSC achieved","Transport initiated","Receiving hospital notified","Family updated"],
+  "Medical / ALS assist": ["Patient contact","Initial vitals obtained","ALS assessment complete","Interventions performed","Transport decision made","Hospital notified","Patient care transferred"],
+  "Mass casualty (MCI)": ["MCI declared, level assigned","County notified / EOC alerted","Staging area established","Triage complete","Patient count confirmed","Treatment area established","Transport officer assigned","Hospitals notified of counts","Air medical requested / released","All immediates transported","All patients transported","Scene demobilized"],
+  "Hazardous materials": ["Isolate and deny entry","Product identified","Hot / warm / cold zones established","Wind direction and terrain noted","Decon established","Air monitoring underway","Entry team briefed","Evacuation or shelter in place ordered","Hazmat team on scene","Product controlled","Technical specialist consulted"],
+  "Brush / wildland": ["Anchor point established","Water supply / tender shuttle set","LCES briefed to all crews","Structures triaged","Control line established","Fire contained","Fire controlled","Mop-up complete"],
+  "Technical rescue": ["Scene size-up complete","Rescue vs. recovery declared","Energy isolated / hazards mitigated","Safety officer assigned","Rescue group established","Patient contact","Patient packaged","Patient removed","Equipment accounted for"],
+  "Water / ice rescue": ["Last seen point marked","Shore-based attempt made","Upstream and downstream spotters set","PFDs verified on all responders","Boat / dive resources requested","Victim contact","Victim removed","Operational period reassessed"],
+  "Active threat / RTF": ["Staging established in cold zone","Unified command with law enforcement","Warm zone declared","Rescue task forces formed","Force protection assigned","Casualty collection point established","Casualty count confirmed","Transport corridor established","Scene declared secure"],
+  "Standby / cover assignment": ["Command established","Size-up complete","Resources adequate","Released from assignment"],
+  "Other": ["Command established","Size-up complete","Resources requested","Situation stabilized","Units released"]
+};
+
+const ICS_ROLES = ["Incident commander","Safety officer","Operations","Staging manager","Accountability officer","RIT / rapid intervention","Triage","Treatment","Transport","Rehab","Liaison / PIO"];
+const DIVISIONS = ["Unassigned","Division A","Division B","Division C","Division D","Interior","Roof","Exposure","Staging","Rehab","Triage","Treatment","Transport","RIT","Medical group","Rescue group"];
+const STATUSES = ["Staged","Working","Rehab","Clear"];
+const TRIAGE = [["red","Red","Immediate"],["yel","Yellow","Delayed"],["grn","Green","Minor"],["blk","Black","Deceased"]];
+
+/* ---------- state ---------- */
+const blank = () => ({
+  type:"Structure fire", addr:"", num:"", ic:"", notes:"",
+  parMin:15, start:null, lastPar:null, parAlerted:false,
+  ics:{}, units:[], bm:{}, tri:{red:0,yel:0,grn:0,blk:0}, trans:[], log:[],
+  lat:null, lng:null, sketch:null
+});
+let S = blank();
+
+const KEY = "icb.v1";
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+function load(){
+  try{ const r = localStorage.getItem(KEY); if(r) S = Object.assign(blank(), JSON.parse(r)); }catch(e){}
+}
+
+/* ---------- helpers ---------- */
+const $ = s => document.querySelector(s);
+const pad = n => String(n).padStart(2,"0");
+const clock = ts => { const d=new Date(ts); return pad(d.getHours())+":"+pad(d.getMinutes())+":"+pad(d.getSeconds()); };
+const hm = ts => { const d=new Date(ts); return pad(d.getHours())+":"+pad(d.getMinutes()); };
+function dur(ms){
+  if(ms<0) ms=0;
+  const t=Math.floor(ms/1000), h=Math.floor(t/3600), m=Math.floor(t%3600/60), s=t%60;
+  return h ? h+":"+pad(m)+":"+pad(s) : pad(m)+":"+pad(s);
+}
+function esc(t){ return String(t??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+function logIt(text, kind){ S.log.push({ts:Date.now(), text, kind:kind||"note"}); }
+function buzz(ms){ try{ navigator.vibrate && navigator.vibrate(ms); }catch(e){} }
+function beep(){
+  try{
+    const C = window.AudioContext||window.webkitAudioContext; if(!C) return;
+    const c = new C(), o = c.createOscillator(), g = c.createGain();
+    o.type="square"; o.frequency.value=880; g.gain.value=.07;
+    o.connect(g); g.connect(c.destination); o.start();
+    o.stop(c.currentTime+.45); setTimeout(()=>c.close(),700);
+  }catch(e){}
+}
+
+/* ---------- build static selects ---------- */
+$("#f-type").innerHTML = Object.keys(BENCHMARKS).map(t=>`<option>${t}</option>`).join("");
+$("#u-div").innerHTML  = DIVISIONS.map(d=>`<option>${d}</option>`).join("");
+
+const ROSTER = [
+  ["Suppression", [["RESCUE 60",4],["ENGINE 60",4],["ENGINE 61",4],["UTILITY 60",2]]],
+  ["EMS", [["MEDIC 134",2],["MEDIC 134-1",2],["MEDIC 159",2],["MEDIC 159-1",2]]],
+  ["Fire command", [["CHIEF 60",1],["DEPUTY 60",1],["BATTALION 60",1],["BATTALION 61",1],["CAPTAIN 60",1],["LT 134",1],["LT 159",1]]],
+  ["EMS command", [["CHIEF 134",1],["DEPUTY 134",1],["ASSISTANT 134",1],["BATTALION 134",1],["BATTALION 159",1],["CAPTAIN 159",1]]]
+];
+
+function addUnit(id, pers, assign, div){
+  S.units.push({ id, pers, assign:assign||"", div:div||"Unassigned",
+    status:"Staged", on:Date.now(), par:Date.now(), off:null });
+  logIt(`${id} on scene — ${assign||"staged"}`, "unit");
+  save(); renderUnits(); renderRoster(); renderDivisions(); renderLog(); buzz(40);
+}
+
+function renderRoster(){
+  const on = new Set(S.units.map(u=>u.id));
+  $("#roster").innerHTML = ROSTER.map(([grp,list])=>`
+    <div style="margin-bottom:10px">
+      <div style="font-size:.72rem;color:var(--ink-dim);margin-bottom:5px">${grp}</div>
+      <div class="chips">
+        ${list.map(([id,p])=>`<button class="chip" data-add="${id}" data-p="${p}"
+          ${on.has(id)?'disabled style="opacity:.35"':''}>${id}</button>`).join("")}
+      </div>
+    </div>`).join("");
+  $("#roster").querySelectorAll("[data-add]").forEach(b=>{
+    b.onclick = () => addUnit(b.dataset.add, +b.dataset.p);
+  });
+}
+
+/* ============================================================
+   RENDER
+   ============================================================ */
+function render(){
+  $("#itype").textContent = S.start ? S.type : "No active incident";
+  $("#iaddr").textContent = S.addr || "";
+  $("#f-type").value = S.type;
+  $("#f-addr").value = S.addr;
+  $("#f-num").value  = S.num;
+  $("#f-ic").value   = S.ic;
+  $("#f-notes").value= S.notes;
+  $("#f-par").value  = S.parMin;
+  $("#b-start").textContent = S.start ? "Restart timer" : "Start incident";
+  renderICS(); renderRoster(); renderUnits(); renderBenchmarks(); renderDivisions();
+  renderTriage(); renderTransports(); renderLog(); tick();
+}
+
+function renderICS(){
+  $("#icsList").innerHTML = ICS_ROLES.map(r=>`
+    <label class="f"><span>${r}</span>
+      <input data-ics="${r}" value="${esc(S.ics[r]||"")}" placeholder="—">
+    </label>`).join("");
+  document.querySelectorAll("[data-ics]").forEach(i=>{
+    i.onchange = () => {
+      const role = i.dataset.ics, v = i.value.trim(), old = S.ics[role]||"";
+      S.ics[role] = v;
+      if(v && v!==old) logIt(`${role}: ${v}`, "note");
+      save();
+    };
+  });
+}
+
+function renderUnits(){
+  const el = $("#unitList");
+  if(!S.units.length){ el.innerHTML = `<p class="empty">No units assigned yet. Add the first-due company above.</p>`; }
+  else{
+    el.innerHTML = S.units.map((u,i)=>{
+      const stale = S.lastPar && (!u.par || u.par < S.lastPar);
+      return `
+      <div class="unit ${stale && u.status!=="Clear" ? "stale":""}">
+        <div class="top">
+          <span class="uid">${esc(u.id)}</span>
+          <span class="upers">${u.pers} riding</span>
+          <span class="utime" data-since="${u.on}">--:--</span>
+        </div>
+        <div class="uassign"><b>${esc(u.assign||"No assignment")}</b> · ${esc(u.div)}</div>
+        <div class="chips">
+          ${STATUSES.map(s=>`<button class="chip ${u.status===s?"on":""}" data-s="${s}" data-i="${i}" data-act="status">${s}</button>`).join("")}
+          <button class="chip" data-i="${i}" data-act="par">PAR</button>
+          <button class="chip" data-i="${i}" data-act="edit">Reassign</button>
+          <button class="chip" data-i="${i}" data-act="del">Remove</button>
+          <span class="chip" style="border:none;background:none">${u.par ? `<span class="par-ok">✓ ${hm(u.par)}</span>` : `<span class="par-no">no PAR</span>`}</span>
+        </div>
+      </div>`;
+    }).join("");
+  }
+  const active = S.units.filter(u=>u.status!=="Clear");
+  const heads = active.reduce((a,u)=>a+(+u.pers||0),0);
+  $("#headcount").textContent = `${active.length} units · ${heads} personnel`;
+
+  el.querySelectorAll("[data-act]").forEach(b=>{
+    b.onclick = () => {
+      const i = +b.dataset.i, u = S.units[i];
+      const act = b.dataset.act;
+      if(act==="status"){
+        u.status = b.dataset.s;
+        logIt(`${u.id} — ${u.status}`, "unit");
+        if(u.status==="Clear") u.off = Date.now();
+      }
+      if(act==="par"){ u.par = Date.now(); logIt(`PAR received: ${u.id} (${u.pers})`, "par"); }
+      if(act==="edit"){
+        const a = prompt("Assignment for "+u.id, u.assign||"");
+        if(a===null) return;
+        u.assign = a.trim();
+        const d = prompt("Division / group ("+DIVISIONS.join(", ")+")", u.div);
+        if(d!==null && d.trim()) u.div = d.trim();
+        logIt(`${u.id} assigned to ${u.assign||"—"} · ${u.div}`, "unit");
+      }
+      if(act==="del"){
+        if(!confirm("Remove "+u.id+" from the board?")) return;
+        logIt(`${u.id} removed from board`, "unit");
+        S.units.splice(i,1);
+      }
+      save(); renderUnits(); renderRoster(); renderLog(); renderDivisions();
+    };
+  });
+}
+
+function renderBenchmarks(){
+  const list = BENCHMARKS[S.type] || BENCHMARKS.Other;
+  $("#bmList").innerHTML = list.map(b=>{
+    const t = S.bm[b];
+    return `<button class="bm ${t?"done":""}" data-bm="${esc(b)}">
+      <span class="box">${t?"✓":""}</span>
+      <span class="t">${b}</span>
+      <span class="stamp">${t?hm(t):""}</span>
+    </button>`;
+  }).join("");
+  $("#bmcount").textContent = `${list.filter(b=>S.bm[b]).length} of ${list.length}`;
+  document.querySelectorAll("[data-bm]").forEach(b=>{
+    b.onclick = () => {
+      const k = b.dataset.bm;
+      if(S.bm[k]){ delete S.bm[k]; logIt(`Benchmark cleared: ${k}`,"bm"); }
+      else { S.bm[k] = Date.now(); logIt(`Benchmark: ${k}`,"bm"); buzz(30); }
+      save(); renderBenchmarks(); renderLog();
+    };
+  });
+}
+
+function renderDivisions(){
+  const used = [...new Set(S.units.filter(u=>u.status!=="Clear").map(u=>u.div))];
+  if(!used.length){ $("#divList").innerHTML = `<p class="empty">Divisions appear here as you assign units.</p>`; return; }
+  $("#divList").innerHTML = used.map(d=>{
+    const us = S.units.filter(u=>u.div===d && u.status!=="Clear");
+    const heads = us.reduce((a,u)=>a+(+u.pers||0),0);
+    return `<div class="unit">
+      <div class="top"><span class="uid" style="font-size:.95rem">${esc(d)}</span>
+      <span class="upers">${us.length} units · ${heads} personnel</span></div>
+      <div class="uassign">${us.map(u=>esc(u.id)+" ("+esc(u.status)+")").join(" · ")}</div>
+    </div>`;
+  }).join("");
+}
+
+function renderTriage(){
+  $("#triGrid").innerHTML = TRIAGE.map(([k,name,desc])=>`
+    <div class="tcard t-${k}">
+      <div class="n">${S.tri[k]}</div>
+      <div class="l">${name} — ${desc}</div>
+      <div class="pm">
+        <button data-t="${k}" data-d="-1">−</button>
+        <button data-t="${k}" data-d="1">+</button>
+      </div>
+    </div>`).join("");
+  const tot = Object.values(S.tri).reduce((a,b)=>a+b,0);
+  $("#tritotal").textContent = tot+" patient"+(tot===1?"":"s");
+  document.querySelectorAll("[data-t]").forEach(b=>{
+    b.onclick = () => {
+      const k = b.dataset.t, d = +b.dataset.d;
+      S.tri[k] = Math.max(0, S.tri[k]+d);
+      const nm = TRIAGE.find(x=>x[0]===k)[1];
+      logIt(`Triage count ${nm}: ${S.tri[k]}`, "note");
+      buzz(20); save(); renderTriage(); renderLog();
+    };
+  });
+}
+
+function renderTransports(){
+  const el = $("#transList");
+  if(!S.trans.length){ el.innerHTML = `<p class="empty">No transports logged.</p>`; return; }
+  el.innerHTML = S.trans.map((t,i)=>`
+    <div class="logline k-unit">
+      <span class="ts">${hm(t.ts)}</span>
+      <span><b>${esc(t.unit)}</b> → ${esc(t.dest)} · ${t.count} ${esc(t.tri)}</span>
+      <button class="chip" data-tr="${i}" style="margin-left:auto">Remove</button>
+    </div>`).join("");
+  el.querySelectorAll("[data-tr]").forEach(b=>{
+    b.onclick=()=>{ S.trans.splice(+b.dataset.tr,1); save(); renderTransports(); };
+  });
+}
+
+function renderLog(){
+  const el = $("#logList");
+  if(!S.log.length){ el.innerHTML = `<p class="empty">The log fills in as you work the board.</p>`; return; }
+  el.innerHTML = [...S.log].reverse().map(l=>`
+    <div class="logline k-${l.kind}">
+      <span class="ts">${hm(l.ts)}</span><span>${esc(l.text)}</span>
+    </div>`).join("");
+}
+
+/* ============================================================
+   CLOCKS
+   ============================================================ */
+function tick(){
+  const now = Date.now();
+  $("#elapsed").textContent = S.start ? dur(now - S.start) : "--:--";
+
+  const pc = $("#parclock"), pt = $("#partime");
+  if(S.start && S.lastPar){
+    const left = (S.lastPar + S.parMin*60000) - now;
+    pt.textContent = left>0 ? dur(left) : "-"+dur(-left);
+    pc.classList.toggle("due", left<=0);
+    pc.classList.toggle("warn", left>0 && left<120000);
+    if(left<=0 && !S.parAlerted){
+      S.parAlerted = true;
+      $("#alertText").textContent = "PAR due — account for all crews";
+      $("#alert").classList.add("on");
+      beep(); buzz([300,150,300]);
+      logIt("PAR interval expired", "par"); save(); renderLog();
+    }
+  } else {
+    pt.textContent = "--:--";
+    pc.classList.remove("due","warn");
+  }
+
+  document.querySelectorAll("[data-since]").forEach(s=>{
+    const t = +s.dataset.since;
+    s.textContent = t ? dur(now - t) : "--:--";
+  });
+}
+setInterval(tick, 1000);
+
+/* ============================================================
+   ACTIONS
+   ============================================================ */
+["f-addr","f-num","f-ic","f-notes"].forEach(id=>{
+  $("#"+id).oninput = e => {
+    S[{ "f-addr":"addr","f-num":"num","f-ic":"ic","f-notes":"notes" }[id]] = e.target.value;
+    $("#iaddr").textContent = S.addr;
+    save();
+  };
+});
+
+$("#f-type").onchange = e => {
+  S.type = e.target.value;
+  logIt("Incident type set to "+S.type, "note");
+  save(); render();
+};
+
+$("#f-par").onchange = e => {
+  S.parMin = +e.target.value; S.parAlerted = false;
+  logIt("PAR interval set to "+S.parMin+" minutes", "par");
+  save(); renderLog(); tick();
+};
+
+$("#b-start").onclick = () => {
+  S.start = Date.now(); S.lastPar = Date.now(); S.parAlerted = false;
+  logIt(`Command established — ${S.type}${S.addr?" at "+S.addr:""}${S.ic?" · IC "+S.ic:""}`, "bm");
+  if(!S.ics["Incident commander"] && S.ic) S.ics["Incident commander"] = S.ic;
+  save(); render(); buzz(60);
+};
+
+function runPar(){
+  S.lastPar = Date.now(); S.parAlerted = false;
+  S.units.forEach(u=>{ if(u.status!=="Clear") u.par = null; });
+  logIt("PAR started — all units report", "par");
+  $("#alert").classList.remove("on");
+  save(); render(); go("units"); buzz(80);
+}
+$("#b-par").onclick = runPar;
+$("#b-parall").onclick = () => {
+  const now = Date.now();
+  S.units.forEach(u=>{ if(u.status!=="Clear") u.par = now; });
+  S.lastPar = now; S.parAlerted = false;
+  const heads = S.units.filter(u=>u.status!=="Clear").reduce((a,u)=>a+(+u.pers||0),0);
+  logIt(`PAR complete — all units accounted for (${heads} personnel)`, "par");
+  $("#alert").classList.remove("on");
+  save(); render();
+};
+$("#alertAck").onclick = runPar;
+
+$("#b-adduint").onclick = () => {
+  const id = $("#u-id").value.trim().toUpperCase();
+  if(!id){ $("#u-id").focus(); return; }
+  addUnit(id, +$("#u-pers").value||1, $("#u-assign").value.trim(), $("#u-div").value);
+  $("#u-id").value=""; $("#u-assign").value="";
+};
+
+$("#b-transport").onclick = () => {
+  const unit = $("#t-unit").value.trim().toUpperCase();
+  const dest = $("#t-dest").value.trim();
+  if(!unit || !dest){ (!unit?$("#t-unit"):$("#t-dest")).focus(); return; }
+  const t = { ts:Date.now(), unit, dest, tri:$("#t-tri").value, count:+$("#t-count").value||1 };
+  S.trans.push(t);
+  logIt(`Transport: ${unit} → ${dest} with ${t.count} ${t.tri}`, "unit");
+  $("#t-unit").value=""; $("#t-dest").value="";
+  save(); renderTransports(); renderLog(); buzz(40);
+};
+
+$("#b-addlog").onclick = () => {
+  const v = $("#l-text").value.trim(); if(!v) return;
+  logIt(v, "note"); $("#l-text").value="";
+  save(); renderLog();
+};
+$("#l-text").onkeydown = e => { if(e.key==="Enter") $("#b-addlog").click(); };
+
+/* ---------- report ---------- */
+function report(){
+  const L = [];
+  L.push("INCIDENT COMMAND WORKSHEET");
+  L.push("Type: "+S.type);
+  if(S.num)  L.push("Incident: "+S.num);
+  if(S.addr) L.push("Location: "+S.addr);
+  if(S.lat!=null) L.push("Coordinates: "+S.lat+", "+S.lng);
+  if(S.ic)   L.push("Incident commander: "+S.ic);
+  if(S.start) L.push("Command established: "+new Date(S.start).toLocaleString()+"  (duration "+dur(Date.now()-S.start)+")");
+  L.push("");
+  const roles = ICS_ROLES.filter(r=>S.ics[r]);
+  if(roles.length){ L.push("COMMAND ASSIGNMENTS"); roles.forEach(r=>L.push("  "+r+": "+S.ics[r])); L.push(""); }
+  if(S.units.length){
+    L.push("UNITS AND ACCOUNTABILITY");
+    S.units.forEach(u=>L.push(`  ${u.id} — ${u.pers} personnel — ${u.assign||"no assignment"} — ${u.div} — ${u.status} — on scene ${hm(u.on)}${u.par?" — last PAR "+hm(u.par):" — NO PAR"}`));
+    const heads = S.units.filter(u=>u.status!=="Clear").reduce((a,u)=>a+(+u.pers||0),0);
+    L.push("  Total personnel committed: "+heads);
+    L.push("");
+  }
+  const bl = BENCHMARKS[S.type]||[];
+  L.push("BENCHMARKS");
+  bl.forEach(b=>L.push(`  [${S.bm[b]?"X":" "}] ${b}${S.bm[b]?"  "+hm(S.bm[b]):""}`));
+  L.push("");
+  const tot = Object.values(S.tri).reduce((a,b)=>a+b,0);
+  if(tot||S.trans.length){
+    L.push("TRIAGE AND TRANSPORT");
+    TRIAGE.forEach(([k,n])=>L.push("  "+n+": "+S.tri[k]));
+    L.push("  Total: "+tot);
+    S.trans.forEach(t=>L.push(`  ${hm(t.ts)}  ${t.unit} -> ${t.dest} (${t.count} ${t.tri})`));
+    L.push("");
+  }
+  if(S.notes){ L.push("SIZE-UP AND NOTES"); L.push("  "+S.notes.replace(/\n/g,"\n  ")); L.push(""); }
+  L.push("CHRONOLOGICAL LOG");
+  S.log.forEach(l=>L.push("  "+clock(l.ts)+"  "+l.text));
+  L.push("");
+  L.push("Generated "+new Date().toLocaleString());
+  return L.join("\n");
+}
+
+$("#b-export").onclick = async () => {
+  const txt = report();
+  try{
+    await navigator.clipboard.writeText(txt);
+    $("#saveState").textContent = "Report copied. Paste it into your report or email.";
+  }catch(e){
+    const ta = document.createElement("textarea");
+    ta.value = txt; document.body.appendChild(ta); ta.select();
+    try{ document.execCommand("copy"); $("#saveState").textContent = "Report copied."; }
+    catch(e2){ $("#saveState").textContent = "Copy blocked by the browser. Use Download report instead."; }
+    ta.remove();
+  }
+};
+
+$("#b-download").onclick = () => {
+  const name = (S.num||"incident")+"-"+new Date().toISOString().slice(0,10)+".txt";
+  const b = new Blob([report()],{type:"text/plain"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(b); a.download = name; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 2000);
+};
+
+$("#b-clear").onclick = () => {
+  if(!confirm("Clear the board? Copy or download the report first — this cannot be undone.")) return;
+  S = blank(); save(); render(); go("cmd");
+};
+
+/* ---------- tabs ---------- */
+function go(p){
+  document.querySelectorAll(".pane").forEach(x=>x.classList.toggle("on", x.id==="p-"+p));
+  document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on", b.dataset.p===p));
+  window.scrollTo(0,0);
+  if(p==="draw") setTimeout(sizePad, 30);
+  if(p==="map"){
+    if(!$("#m-addr").value.trim() && S.addr) $("#m-addr").value = S.addr;
+    const q = $("#m-addr").value.trim();
+    if(q && !$("#mapFrame").src) showMap(q);
+  }
+}
+document.querySelectorAll("#tabs button").forEach(b=> b.onclick = ()=>go(b.dataset.p));
+
+/* ============================================================
+   MAP
+   ============================================================ */
+function showMap(q){
+  $("#mapFrame").src = "https://www.google.com/maps?q="+encodeURIComponent(q)+"&z=17&output=embed";
+}
+$("#b-mapgo").onclick = () => {
+  const q = $("#m-addr").value.trim(); if(!q){ $("#m-addr").focus(); return; }
+  showMap(q);
+};
+$("#b-mapuse").onclick = () => {
+  const q = $("#m-addr").value.trim(); if(!q) return;
+  S.addr = q; $("#f-addr").value = q; $("#iaddr").textContent = q;
+  logIt("Incident location set to "+q, "note");
+  save(); renderLog();
+};
+$("#b-mapopen").onclick = () => {
+  const q = (S.lat!=null ? S.lat+","+S.lng : $("#m-addr").value.trim() || S.addr);
+  if(!q) return;
+  window.open("https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(q), "_blank");
+};
+$("#b-mapme").onclick = () => {
+  if(!navigator.geolocation){ $("#coordOut").textContent = "This browser can't provide location."; return; }
+  $("#coordOut").textContent = "Getting location…";
+  navigator.geolocation.getCurrentPosition(p=>{
+    S.lat = +p.coords.latitude.toFixed(6); S.lng = +p.coords.longitude.toFixed(6);
+    const acc = Math.round(p.coords.accuracy);
+    $("#coordOut").innerHTML = `<span class="coords">${S.lat}, ${S.lng}</span><br>accurate to about ${acc} m`;
+    $("#b-copycoord").style.display = "inline-flex";
+    $("#m-addr").value = S.lat+", "+S.lng;
+    showMap(S.lat+","+S.lng);
+    logIt(`Position captured: ${S.lat}, ${S.lng}`, "note");
+    save(); renderLog();
+  }, e=>{
+    $("#coordOut").textContent = "Location unavailable — turn on GPS and allow location for this site.";
+  }, {enableHighAccuracy:true, timeout:15000, maximumAge:0});
+};
+$("#b-copycoord").onclick = async () => {
+  const t = S.lat+", "+S.lng;
+  try{ await navigator.clipboard.writeText(t); $("#coordOut").insertAdjacentHTML("beforeend","<br>Copied."); }catch(e){}
+};
+
+/* ============================================================
+   SKETCH PAD
+   ============================================================ */
+const COLORS = ["#12161C","#E8453C","#1E6FD9","#E8A020","#2E9E56","#8A2BE2"];
+const WIDTHS = [3,6,12,22];
+let penColor = COLORS[0], penWidth = 6, erasing = false, undoStack = [];
+
+const cv = $("#pad"), pctx = cv.getContext("2d");
+
+$("#swatches").innerHTML = COLORS.map((c,i)=>
+  `<button class="swatch ${i===0?"on":""}" data-c="${c}" style="background:${c}"></button>`).join("");
+$("#widths").innerHTML = WIDTHS.map((w,i)=>
+  `<button class="${w===6?"on":""}" data-w="${w}"><span class="dot" style="width:${Math.min(w,18)}px;height:${Math.min(w,18)}px"></span></button>`).join("");
+
+document.querySelectorAll("#swatches .swatch").forEach(b=>{
+  b.onclick = () => {
+    penColor = b.dataset.c; erasing = false;
+    $("#b-erase").classList.remove("pri");
+    document.querySelectorAll("#swatches .swatch").forEach(x=>x.classList.toggle("on",x===b));
+  };
+});
+document.querySelectorAll("#widths button").forEach(b=>{
+  b.onclick = () => {
+    penWidth = +b.dataset.w;
+    document.querySelectorAll("#widths button").forEach(x=>x.classList.toggle("on",x===b));
+  };
+});
+$("#b-erase").onclick = () => {
+  erasing = !erasing;
+  $("#b-erase").classList.toggle("pri", erasing);
+};
+
+function sizePad(){
+  const w = cv.parentElement.clientWidth;
+  if(!w) return;
+  const h = Math.round(w * 1.25);
+  if(cv.width === w && cv.height === h) return;
+  const prev = cv.width ? cv.toDataURL() : null;
+  cv.width = w; cv.height = h;
+  pctx.fillStyle = "#F3F5F7"; pctx.fillRect(0,0,w,h);
+  pctx.lineCap = "round"; pctx.lineJoin = "round";
+  const src = S.sketch || prev;
+  if(src){ const im = new Image(); im.onload = ()=>pctx.drawImage(im,0,0,w,h); im.src = src; }
+}
+window.addEventListener("resize", sizePad);
+
+function pushUndo(){
+  try{ undoStack.push(cv.toDataURL()); if(undoStack.length>10) undoStack.shift(); }catch(e){}
+}
+function storePad(){
+  try{ S.sketch = cv.toDataURL("image/png"); save(); }catch(e){}
+}
+
+let drawing = false, lastX = 0, lastY = 0;
+function pos(e){
+  const r = cv.getBoundingClientRect();
+  return [ (e.clientX-r.left)*(cv.width/r.width), (e.clientY-r.top)*(cv.height/r.height) ];
+}
+cv.addEventListener("pointerdown", e=>{
+  e.preventDefault(); cv.setPointerCapture(e.pointerId);
+  pushUndo(); drawing = true; [lastX,lastY] = pos(e);
+  pctx.beginPath(); pctx.arc(lastX,lastY,(erasing?penWidth*2:penWidth)/2,0,7);
+  pctx.fillStyle = erasing ? "#F3F5F7" : penColor; pctx.fill();
+});
+cv.addEventListener("pointermove", e=>{
+  if(!drawing) return; e.preventDefault();
+  const [x,y] = pos(e);
+  pctx.strokeStyle = erasing ? "#F3F5F7" : penColor;
+  pctx.lineWidth = erasing ? penWidth*2 : penWidth;
+  pctx.beginPath(); pctx.moveTo(lastX,lastY); pctx.lineTo(x,y); pctx.stroke();
+  lastX = x; lastY = y;
+});
+["pointerup","pointercancel","pointerleave"].forEach(ev=>
+  cv.addEventListener(ev, ()=>{ if(drawing){ drawing = false; storePad(); } }));
+
+$("#b-undo").onclick = () => {
+  const d = undoStack.pop(); if(!d) return;
+  const im = new Image();
+  im.onload = ()=>{ pctx.clearRect(0,0,cv.width,cv.height); pctx.drawImage(im,0,0); storePad(); };
+  im.src = d;
+};
+$("#b-clearpad").onclick = () => {
+  if(!confirm("Clear the sketch?")) return;
+  pushUndo();
+  pctx.fillStyle = "#F3F5F7"; pctx.fillRect(0,0,cv.width,cv.height);
+  storePad();
+};
+$("#b-savepad").onclick = () => {
+  const a = document.createElement("a");
+  a.href = cv.toDataURL("image/png");
+  a.download = (S.num||"incident")+"-sketch.png"; a.click();
+};
+
+/* ---------- boot ---------- */
+load(); render();
+$("#m-addr").value = S.addr || "";
+if(S.lat!=null){
+  $("#coordOut").innerHTML = `<span class="coords">${S.lat}, ${S.lng}</span>`;
+  $("#b-copycoord").style.display = "inline-flex";
+}
+sizePad();
+
+/* installable when served over http(s) */
+try{
+  const man = {name:"Incident Command Board", short_name:"Command", display:"standalone",
+    background_color:"#0F141A", theme_color:"#0F141A", start_url:location.href,
+    icons:[{src:"data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="34" fill="#0F141A"/><circle cx="96" cy="96" r="52" fill="none" stroke="#FFB020" stroke-width="14"/><circle cx="96" cy="96" r="16" fill="#E8453C"/></svg>'), sizes:"192x192", type:"image/svg+xml"}]};
+  const l = document.createElement("link");
+  l.rel="manifest"; l.href = URL.createObjectURL(new Blob([JSON.stringify(man)],{type:"application/manifest+json"}));
+  document.head.appendChild(l);
+}catch(e){}
+</script>
+</body>
+</html>

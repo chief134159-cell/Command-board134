@@ -1,0 +1,50 @@
+INCIDENT COMMAND WORKSHEET
+Type: Structure fire
+Incident: 23377
+Location: 1200 Street road 
+Command established: 8/30/2026, 7:02:29 PM  (duration 01:17)
+
+COMMAND ASSIGNMENTS
+  Incident commander: Chief 134
+  Safety officer: Dc 134
+  Operations: Dc134
+
+UNITS AND ACCOUNTABILITY
+  E60 — 4 personnel — Attack — Division A — Working — on scene 19:03 — last PAR 19:03
+  Total personnel committed: 4
+
+BENCHMARKS
+  [X] Command established  19:03
+  [X] 360 walk-around complete  19:03
+  [X] Water supply established  19:03
+  [X] RIT in place  19:03
+  [X] Primary search complete — all clear  19:03
+  [X] Fire under control  19:03
+  [ ] Secondary search complete
+  [ ] Utilities secured
+  [ ] Ventilation complete
+  [ ] Loss stopped
+  [ ] Rehab established
+  [ ] Overhaul complete
+  [ ] Fire marshal / investigator notified
+
+CHRONOLOGICAL LOG
+  19:01:59  Incident type set to Cardiac arrest
+  19:02:08  Incident type set to Structure fire
+  19:02:29  Command established — Structure fire at 1200 Street road 
+  19:02:34  Incident commander: Chief 134
+  19:02:38  Safety officer: Dc 134
+  19:02:51  Operations: Dc134
+  19:03:07  E60 on scene — Attack · Division A
+  19:03:09  E60 — Working
+  19:03:11  Benchmark: Command established
+  19:03:12  Benchmark: 360 walk-around complete
+  19:03:13  Benchmark: Water supply established
+  19:03:14  Benchmark: RIT in place
+  19:03:15  Benchmark: Primary search complete — all clear
+  19:03:15  Benchmark: Fire under control
+  19:03:30  PAR started — all units report
+  19:03:34  PAR received: E60 (4)
+  19:03:35  PAR received: E60 (4)
+
+Generated 8/30/2026, 7:03:47 PM
